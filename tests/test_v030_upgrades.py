@@ -808,7 +808,7 @@ def test_standalone_repo_hygiene_no_external_project_refs_or_keys() -> None:
     forbidden = re.compile(r"\b(?:WAY\s*AI|WAI\s*AI|way_ai|Skydive|skydive_agent)\b", re.IGNORECASE)
     key_re = re.compile(r"\b(?:sk-ant-|sk-proj-|AIza[0-9A-Za-z_-]{20,})")
     targets: list[Path] = [repo_root / "README.md", repo_root / "CHANGELOG.md", repo_root / "pyproject.toml"]
-    for sub in ("src", "docs", "examples", ".github"):
+    for sub in ("src", "docs", "examples", "packaging", ".github"):
         sub_dir = repo_root / sub
         if sub_dir.is_dir():
             targets.extend(

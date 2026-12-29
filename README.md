@@ -8,9 +8,9 @@
 
 **Zero-mutation, read-only Chrome DevTools Protocol auditing: concurrent multi-tab DOM/storage/log diffing, canonical specification matrices, web table schema validation, and chunked Merkle + HMAC audit bundles.**
 
-![AuditBrowser CDP preview](docs/audit-preview.svg)
+![AuditBrowser CDP live browser and CLI session](docs/demo.gif)
 
-*Generated directly from the repository fixtures (`examples/snapshots/laptop_store_a.json` & `laptop_store_b.json`): heterogeneous Vietnamese & English specs normalized into a color-coded comparison matrix with `BEST` badges, scorecard, verified 64 KiB chunked Merkle bundle, and table schema validation.*
+*Real Google Chrome (`--remote-debugging-port=9222`) recorded side-by-side with Windows Command Prompt running `auditbrowser discover`, `env-audit`, `agent` (live typing into the Filter input & scrolling), concurrent multi-tab `synthesize` opening the generated `matrix.html` as Tab 3, and `verify-bundle`.*
 
 AuditBrowser CDP connects directly to Chromium-based browsers over the Chrome DevTools Protocol (CDP) and observes tabs **without clicking, typing, navigating, scrolling, or mutating the page**. It captures DOM trees, structured page data, Local/Session Storage, cookies, network traffic, and console logs, then produces deterministic diffs, canonical product/plan comparison matrices, table data-contract checks, self-contained HTML/Markdown/CSV reports, and tamper-evident audit archives with real-time integrity monitoring.
 
@@ -484,7 +484,9 @@ AuditBrowser CDP/
 ├── docs/
 │   ├── ARCHITECTURE.md     # Dual-guard model & six architectural pillars (v0.4.0)
 │   ├── BUNDLE_FORMAT.md    # Bundle hash chain & independent stdlib verification
-│   └── audit-preview.svg   # Crisp vector overview generated from real fixtures
+│   └── demo.gif            # Live Chrome + Windows Command Prompt session recording
+├── packaging/
+│   └── record_live_demo.py # Reproducible local Chrome + Win32 PrintWindow recorder
 ├── examples/
 │   ├── demo_walkthrough.py # Self-contained end-to-end demo (zero external browser)
 │   ├── schemas/
