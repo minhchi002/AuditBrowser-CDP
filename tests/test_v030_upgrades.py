@@ -632,6 +632,23 @@ def test_cli_utf8_bom_and_example_fixtures(tmp_path, capsys) -> None:
     bom_schema.write_text(order_schema.read_text(encoding="utf-8"), encoding="utf-8-sig")
     bundle = tmp_path / "bom.abzip"
 
+    # Verify UTF-8 CLI output works even when the parent shell uses cp1252.
+    import os
+    import subprocess
+    import sys
+
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(repo_root / "src")
+    env["PYTHONIOENCODING"] = "cp1252"
+    proc = subprocess.run(
+        [sys.executable, "-m", "auditbrowser_cdp", "validate-tables", str(order_b), "--schema", str(order_schema), "--fail-on-violation"],
+        env=env,
+        capture_output=True,
+        check=False,
+    )
+    assert proc.returncode == 0
+    assert json.loads(proc.stdout.decode("utf-8"))["ok"] is True
+
     assert main(["compare-files", str(bom_a), str(bom_b), "--bundle", str(bundle)]) == 0
     capsys.readouterr()
     assert main(["validate-tables", str(bom_b), "--schema", str(bom_schema), "--fail-on-violation"]) == 0
