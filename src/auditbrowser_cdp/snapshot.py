@@ -986,10 +986,12 @@ async def capture_tab_batch(
 ) -> dict[str, Any]:
     """Capture selected tabs concurrently with stable `tab_uid` ordering and fault isolation."""
     batch_started = time.perf_counter()
+    discovery_started = time.perf_counter()
     discovered = list(tabs) if tabs is not None else await asyncio.to_thread(discover_tabs, endpoint, timeout=min(timeout, 10.0))
     selection = select_tabs_detailed(discovered, selectors, strict_ambiguity=strict_ambiguity)
     chosen: list[TabInfo] = selection["selected"]
     ambiguity_warnings: list[dict[str, Any]] = selection["ambiguity_warnings"]
+    discovery_ms = round((time.perf_counter() - discovery_started) * 1000.0, 2)
     extract = extractor or SnapshotExtractor()
     concurrency_limit = max(1, int(max_concurrent_tabs))
     semaphore = asyncio.Semaphore(concurrency_limit)
@@ -1038,6 +1040,7 @@ async def capture_tab_batch(
             if not isolate_failures:
                 raise
 
+    fanout_started = time.perf_counter()
     tasks = [asyncio.create_task(capture_slot(idx, tab)) for idx, tab in enumerate(chosen)]
     try:
         if total_timeout is not None and float(total_timeout) > 0:
@@ -1065,10 +1068,11 @@ async def capture_tab_batch(
         await asyncio.gather(*tasks, return_exceptions=True)
         raise
 
+    fanout_ms = round((time.perf_counter() - fanout_started) * 1000.0, 2)
     total_ms = round((time.perf_counter() - batch_started) * 1000.0, 2)
     per_tab_ms = {it["tab_uid"]: it["duration_ms"] for it in items}
     sum_tab_ms = round(sum(it["duration_ms"] for it in items), 2)
-    speedup_ratio = round(sum_tab_ms / total_ms, 2) if total_ms > 0 else 1.0
+    speedup_ratio = round(sum_tab_ms / fanout_ms, 2) if fanout_ms > 0 and sum_tab_ms > 0 else 1.0
     snapshots = [it["snapshot"] for it in items if it["snapshot"] is not None]
     failed_tabs = [
         {
@@ -1096,6 +1100,8 @@ async def capture_tab_batch(
         "ambiguity_warnings": ambiguity_warnings,
         "telemetry": {
             "total_ms": total_ms,
+            "discovery_ms": discovery_ms,
+            "fanout_ms": fanout_ms,
             "sum_tab_ms": sum_tab_ms,
             "speedup_ratio": speedup_ratio,
             "per_tab_ms": per_tab_ms,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 from auditbrowser_cdp.bundle import (  # noqa: E402
     MERKLE_CHUNK_SIZE,
@@ -14,6 +14,7 @@ from auditbrowser_cdp.bundle import (  # noqa: E402
     compute_merkle_root_sha256,
     inspect_bundle,
     load_hmac_key,
+    read_bundle_member_safe,
     verify_bundle,
     verify_merkle_proof,
 )
@@ -144,6 +145,7 @@ __all__ = [
     "parse_price_value",
     "parse_unit_value",
     "probe_endpoint",
+    "read_bundle_member_safe",
     "render_report_csv",
     "render_report_html",
     "render_report_markdown",

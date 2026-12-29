@@ -55,6 +55,7 @@ class BundleIntegrityMonitor:
         self._last_deep_mono: dict[str, float] = {}
         self._last_stat: dict[str, tuple[int, int, bool, int]] = {}
         self._last_alert_sig: dict[str, str] = {}
+        self._baseline_load_error = ""
         if self.baseline_path and self.baseline_path.is_file():
             self._load_baseline()
 
@@ -74,12 +75,17 @@ class BundleIntegrityMonitor:
     def _load_baseline(self) -> None:
         assert self.baseline_path is not None
         try:
-            data = json.loads(self.baseline_path.read_text(encoding="utf-8"))
+            data = json.loads(self.baseline_path.read_text(encoding="utf-8-sig"))
             entries = data.get("files") if isinstance(data, dict) else None
             if isinstance(entries, dict):
                 self._baseline = {str(k): dict(v) for k, v in entries.items() if isinstance(v, dict)}
+                self._baseline_load_error = ""
+            else:
+                self._baseline = {}
+                self._baseline_load_error = f"Failed to parse baseline file: {self.baseline_path}"
         except Exception:
             self._baseline = {}
+            self._baseline_load_error = f"Failed to parse baseline file: {self.baseline_path}"
 
     def _save_baseline(self) -> None:
         if self.baseline_path is None:
@@ -168,6 +174,7 @@ class BundleIntegrityMonitor:
                     alerts.append(evt)
                     self._append_event(evt)
             self._baseline = new_baseline
+            self._baseline_load_error = ""
             self._last_alert_sig.clear()
             self._save_baseline()
             return {
@@ -198,6 +205,18 @@ class BundleIntegrityMonitor:
                 if is_alert:
                     alerts.append(evt)
                 self._append_event(evt)
+
+            if self._baseline_load_error:
+                emit(
+                    self._make_event(
+                        "baseline_corrupted",
+                        str(self.baseline_path or ""),
+                        severity="critical",
+                        message=self._baseline_load_error,
+                    ),
+                    is_alert=True,
+                    dedupe_key="__baseline__",
+                )
 
             # Check for deleted bundles.
             for known_key in sorted(list(self._baseline.keys())):

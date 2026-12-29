@@ -436,6 +436,36 @@ def _read_member_bounded(zf: zipfile.ZipFile, name: str, max_bytes: int) -> byte
     return data
 
 
+def read_bundle_member_safe(
+    zf: zipfile.ZipFile,
+    name: str,
+    *,
+    max_bytes: int = 64 * 1024 * 1024,
+    max_compression_ratio: float = 200.0,
+) -> bytes:
+    """Validate and safely read a single ZIP member (guards against Zip-Slip, symlinks, encryption, bombs)."""
+    unsafe = _unsafe_zip_member(name)
+    if unsafe:
+        raise ValueError(f"{unsafe}: {name!r}")
+    info = zf.getinfo(name)
+    mode = (info.external_attr >> 16) & 0o170000
+    if mode == 0o120000:
+        raise ValueError(f"Symlink member is not allowed: {name!r}")
+    if int(info.flag_bits or 0) & 0x1:
+        raise ValueError(f"Encrypted ZIP member is not allowed: {name!r}")
+    member_size = max(0, int(info.file_size or 0))
+    compress_size = max(0, int(info.compress_size or 0))
+    limit = max(1024, int(max_bytes))
+    if member_size > limit:
+        raise ValueError(f"ZIP member exceeds single-member limit ({member_size} > {limit}): {name!r}")
+    if member_size > 0:
+        ratio_cap = max(1.0, float(max_compression_ratio))
+        ratio = float("inf") if compress_size == 0 else member_size / compress_size
+        if ratio > ratio_cap:
+            raise ValueError(f"Suspicious compression ratio {ratio:.1f} > {ratio_cap:.1f}: {name!r}")
+    return _read_member_bounded(zf, name, limit)
+
+
 def verify_bundle(
     path: str | os.PathLike[str],
     *,

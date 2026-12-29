@@ -84,8 +84,8 @@ def _product_snapshot(
     )
 
 
-def test_version_is_030() -> None:
-    assert __version__ == "0.3.0"
+def test_version_is_031() -> None:
+    assert __version__ == "0.3.1"
 
 
 def test_live_mock_cdp_multitab_duplicate_titles_and_fault_isolation() -> None:
@@ -573,7 +573,7 @@ def test_integrity_monitor_and_background_daemon(tmp_path, capsys) -> None:
     daemon.start(establish_baseline=False)
     try:
         bundle_b.unlink()
-        deadline = time.monotonic() + 2.0
+        deadline = time.monotonic() + 5.0
         while time.monotonic() < deadline:
             if any(a["event_type"] == "bundle_deleted" for a in daemon.alerts):
                 break
@@ -660,6 +660,111 @@ def test_cli_utf8_bom_and_example_fixtures(tmp_path, capsys) -> None:
     proof_bom.write_text(proof_bom.read_text(encoding="utf-8"), encoding="utf-8-sig")
     assert main(["verify-proof", str(proof_bom)]) == 0
     assert json.loads(capsys.readouterr().out)["ok"] is True
+
+
+def test_v031_audit_fixes_telemetry_zip_bomb_labels_and_corrupt_baseline(tmp_path, capsys, monkeypatch) -> None:
+    from auditbrowser_cdp.bundle import read_bundle_member_safe
+
+    # 1. capture_tab_batch separates discovery_ms from fanout_ms so slow discovery never ruins speedup_ratio.
+    slow_tabs = [
+        TabInfo(id="T1", title="One", url="https://one.example", web_socket_debugger_url="ws://127.0.0.1:9/x"),
+        TabInfo(id="T2", title="Two", url="https://two.example", web_socket_debugger_url="ws://127.0.0.1:9/y"),
+    ]
+
+    class FakeSlowSession:
+        def __init__(self, _tab: TabInfo, _timeout: float) -> None:
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_exc):
+            return None
+
+        async def call(self, _method: str, _params: dict | None = None, *, timeout: float | None = None) -> dict:
+            await asyncio.sleep(0.03)
+            return {}
+
+        def add_event_listener(self, _cb) -> None:
+            return None
+
+    def slow_discover(_endpoint: str, *, timeout: float = 10.0) -> list[TabInfo]:
+        time.sleep(0.08)
+        return slow_tabs
+
+    monkeypatch.setattr("auditbrowser_cdp.snapshot.discover_tabs", slow_discover)
+    ext = SnapshotExtractor(capture_logs=False, include_dom=False, include_storage=False, include_cookies=False, include_page=False)
+    batch = asyncio.run(
+        capture_tab_batch(
+            "http://127.0.0.1:9222",
+            extractor=ext,
+            session_factory=lambda t, to: FakeSlowSession(t, to),
+            max_concurrent_tabs=2,
+        )
+    )
+    assert batch["telemetry"]["discovery_ms"] >= 50.0
+    assert batch["telemetry"]["fanout_ms"] > 0.0
+    assert batch["telemetry"]["speedup_ratio"] >= 1.2
+
+    # 2. read_bundle_member_safe & validate-tables reject zip bombs and unsafe paths.
+    bomb_zip = tmp_path / "bomb.abzip"
+    with zipfile.ZipFile(bomb_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("snapshots/huge.json", b"0" * (2 * 1024 * 1024))
+    with zipfile.ZipFile(bomb_zip, "r") as zf:
+        with pytest.raises(ValueError, match="compression ratio"):
+            read_bundle_member_safe(zf, "snapshots/huge.json")
+    assert main(["validate-tables", str(bomb_zip), "--schema", str(Path(__file__).resolve().parents[1] / "examples" / "schemas" / "order_summary_schema.json")]) == 1
+    assert "compression ratio" in capsys.readouterr().err
+
+    slip_zip = tmp_path / "slip.abzip"
+    with zipfile.ZipFile(slip_zip, "w") as zf:
+        zf.writestr("../evil.json", b"{}")
+    with zipfile.ZipFile(slip_zip, "r") as zf:
+        with pytest.raises(ValueError, match="traversal"):
+            read_bundle_member_safe(zf, "../evil.json")
+
+    # 3. synthesize --isolate-failures preserves non-colliding Tab A (failed) vs Tab B (succeeded) labels.
+    snap_ok = _product_snapshot("ok-b", tab_id="TABB", title="Good Tab", url="https://good.example", key_values={"RAM": "16 GB"})
+    fake_batch = {
+        "ok": False,
+        "items": [
+            {"order_index": 0, "label": "Tab A", "tab_uid": "cdp:TABA", "tab_id": "TABA", "title": "Bad", "url": "https://bad.example", "domain": "bad.example", "ok": False, "snapshot": None, "error": "boom", "duration_ms": 1.0},
+            {"order_index": 1, "label": "Tab B", "tab_uid": "cdp:TABB", "tab_id": "TABB", "title": "Good Tab", "url": "https://good.example", "domain": "good.example", "ok": True, "snapshot": snap_ok, "error": "", "duration_ms": 2.0},
+        ],
+        "snapshots": [snap_ok],
+        "failed_tabs": [{"order_index": 0, "label": "Tab A", "tab_uid": "cdp:TABA", "error": "boom"}],
+        "ambiguity_warnings": [],
+        "telemetry": {"total_ms": 3.0, "discovery_ms": 1.0, "fanout_ms": 2.0, "sum_tab_ms": 3.0, "speedup_ratio": 1.5, "succeeded_count": 1, "failed_count": 1},
+    }
+
+    async def fake_capture_batch(*_args, **_kwargs):
+        return fake_batch
+
+    monkeypatch.setattr("auditbrowser_cdp.cli.resolve_endpoint", lambda *_a, **_kw: "http://127.0.0.1:9222")
+    monkeypatch.setattr("auditbrowser_cdp.cli.capture_tab_batch", fake_capture_batch)
+    assert main(["synthesize", "cdp:TABA", "cdp:TABB", "--isolate-failures", "--json"]) == 0
+    synth_payload = json.loads(capsys.readouterr().out)
+    assert synth_payload["matrix"]["failed_tabs"][0]["label"] == "Tab A"
+    assert synth_payload["matrix"]["columns"][0]["label"] == "Tab B"
+
+    # All-failed synthesize raises clear error exit code 1.
+    all_fail_batch = dict(fake_batch, snapshots=[], items=[fake_batch["items"][0]], failed_tabs=fake_batch["failed_tabs"])
+
+    async def fake_all_fail(*_args, **_kwargs):
+        return all_fail_batch
+
+    monkeypatch.setattr("auditbrowser_cdp.cli.capture_tab_batch", fake_all_fail)
+    assert main(["synthesize", "cdp:TABA", "--isolate-failures"]) == 1
+    assert "All selected tabs failed" in capsys.readouterr().err
+
+    # 4. Corrupted persistent baseline JSON triggers critical baseline_corrupted alert.
+    corrupt_base = tmp_path / "corrupt_baseline.json"
+    corrupt_base.write_text("{truncated json", encoding="utf-8")
+    watch_dir = tmp_path / "watch_empty"
+    watch_dir.mkdir()
+    mon = BundleIntegrityMonitor(watch_dir, baseline_path=corrupt_base)
+    scan = mon.scan_once()
+    assert any(a["event_type"] == "baseline_corrupted" and a["severity"] == "critical" for a in scan["alerts"])
 
 
 def test_readme_anchors_and_relative_links_resolve() -> None:

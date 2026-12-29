@@ -18,6 +18,7 @@ from auditbrowser_cdp.bundle import (
     build_merkle_proof,
     inspect_bundle,
     load_hmac_key,
+    read_bundle_member_safe,
     verify_bundle,
     verify_merkle_proof,
 )
@@ -457,9 +458,10 @@ def _run_live_compare(args: argparse.Namespace, *, bundle_out: str) -> int:
         or getattr(args, "matrix_csv_out", "")
     )
     if want_matrix:
+        matrix_labels = [it["label"] for it in batch["items"] if it["ok"] and it["snapshot"] is not None] if batch["failed_tabs"] else labels
         matrix = synthesize_tabs(
             snapshots,
-            labels=labels,
+            labels=matrix_labels,
             failed_tabs=batch["failed_tabs"],
             telemetry=batch["telemetry"],
         )
@@ -589,7 +591,7 @@ def _load_snapshot_from_source(source: str, *, snapshot_id: str = "") -> TabSnap
                 raise ValueError(f"No snapshot JSON files found inside bundle: {p}")
             chosen: TabSnapshot | None = None
             for member in snap_members:
-                raw = json.loads(zf.read(member).decode("utf-8"))
+                raw = json.loads(read_bundle_member_safe(zf, member).decode("utf-8-sig"))
                 if not isinstance(raw, dict):
                     continue
                 snap = TabSnapshot.from_dict(raw)
@@ -751,8 +753,12 @@ def main(argv: list[str] | None = None) -> int:
                     isolate_failures=bool(getattr(args, "isolate_failures", False)),
                 )
             )
+            if not batch["snapshots"]:
+                raise CDPError("All selected tabs failed to capture.")
+            surviving_labels = [it["label"] for it in batch["items"] if it["ok"] and it["snapshot"] is not None]
             matrix = synthesize_tabs(
                 batch["snapshots"],
+                labels=surviving_labels,
                 criteria=list(args.criteria or []) or None,
                 failed_tabs=batch["failed_tabs"],
                 telemetry=batch["telemetry"],

@@ -16,12 +16,12 @@ AuditBrowser CDP connects directly to Chromium-based browsers over the Chrome De
 
 > Standalone, local-only, and key-free: **no cloud AI APIs, no telemetry, no external assets**, and only one runtime dependency (`websockets>=12`).
 
-**Version:** 0.3.0 · **License:** MIT · **Platform:** Windows / Linux / macOS · **Python:** 3.10+
+**Version:** 0.3.1 · **License:** MIT · **Platform:** Windows / Linux / macOS · **Python:** 3.10+
 
 ### Download for non-developers
 
 - **Windows executable:** download `AuditBrowser.exe` from the [latest GitHub Release](https://github.com/minhchi002/AuditBrowser-CDP/releases/latest) (no Python installation required).
-- **Python package:** download `auditbrowser_cdp-0.3.0-py3-none-any.whl` and `.tar.gz` (plus `SHA256SUMS.txt` for integrity verification) from the same Release, or install from source below.
+- **Python package:** download `auditbrowser_cdp-0.3.1-py3-none-any.whl` and `.tar.gz` (plus `SHA256SUMS.txt` for integrity verification) from the same Release, or install from source below.
 - **SmartScreen note:** `AuditBrowser.exe` is unsigned, so Windows SmartScreen may show a prompt. Choose **More info → Run anyway**.
 
 ---

@@ -2,6 +2,15 @@
 
 All notable changes to **AuditBrowser CDP** are documented in this file.
 
+## 0.3.1 — 2026-12-30
+
+### Fixed
+- **Accurate batch concurrency telemetry (`snapshot.py`)**: separated HTTP discovery timing (`discovery_ms`) from concurrent WebSocket fan-out timing (`fanout_ms`) so `speedup_ratio` reflects true parallel tab speedup instead of being skewed by local HTTP discovery latency.
+- **Hardened bundle snapshot loading (`bundle.py`, `cli.py`)**: added `read_bundle_member_safe()` (Zip-Slip, symlink, encryption, single-member size cap, compression-ratio zip-bomb guard, and bounded reads) and routed `validate-tables` bundle extraction through it instead of raw `zipfile.ZipFile.read()`.
+- **Non-colliding surviving tab labels & all-failed guard (`cli.py`)**: preserved original `Tab A` / `Tab B` / `Tab C` slot labels when `--isolate-failures` drops an earlier tab during `synthesize` or `compare --matrix`, and raised a clear error if every selected tab fails.
+- **Corrupted baseline alert (`integrity.py`)**: stopped silently swallowing unreadable/corrupted persistent `--baseline` JSON files; `BundleIntegrityMonitor.scan_once()` now emits a `critical` `baseline_corrupted` alert.
+- **GitHub Actions Node 24 runtime (`tests.yml`, `release.yml`)**: opted into `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24` to eliminate Node 20 deprecation warnings on CI runners.
+
 ## 0.3.0 — 2026-12-30
 
 ### Added
