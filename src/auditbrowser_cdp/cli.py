@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from auditbrowser_cdp import __version__
+from auditbrowser_cdp.agent import BrowserAgentRunner, LocalLLMPlanner
 from auditbrowser_cdp.bundle import (
     build_bundle,
     build_merkle_proof,
@@ -31,6 +32,7 @@ from auditbrowser_cdp.cdp import (
     resolve_endpoint,
 )
 from auditbrowser_cdp.diff import compare_many, compare_snapshots
+from auditbrowser_cdp.env_audit import capture_environment_audits
 from auditbrowser_cdp.integrity import BundleIntegrityMonitor
 from auditbrowser_cdp.redaction import Redactor
 from auditbrowser_cdp.report import (
@@ -41,6 +43,7 @@ from auditbrowser_cdp.report import (
     render_synthesis_html,
     render_synthesis_markdown,
 )
+from auditbrowser_cdp.runtime import capture_runtime_audit
 from auditbrowser_cdp.schema_check import validate_snapshot_tables
 from auditbrowser_cdp.snapshot import (
     SnapshotExtractor,
@@ -311,6 +314,54 @@ def _build_parser() -> argparse.ArgumentParser:
     inspect = sub.add_parser("inspect-bundle", help="Show manifest summary of an audit bundle")
     inspect.add_argument("bundle", help="Path to audit ZIP bundle")
     inspect.add_argument("--json", action="store_true")
+
+    env_audit = sub.add_parser("env-audit", help="Read-only browser environment, exposure & challenge-gate audit")
+    env_audit.add_argument("targets", nargs="*", help="Optional tab selectors (defaults to all page tabs)")
+    env_audit.add_argument("--endpoint", default=DEFAULT_ENDPOINT)
+    env_audit.add_argument("--timeout", type=float, default=20.0)
+    env_audit.add_argument("--redact-level", choices=("basic", "strict"), default="basic")
+    env_audit.add_argument("--no-redact", action="store_true")
+    env_audit.add_argument("--output", "-o", default="")
+    env_audit.add_argument("--bundle", "--bundle-out", dest="bundle", default="")
+    env_audit.add_argument("--fail-on-exposure", action="store_true", help="Exit 2 when challenge gate or high warning found")
+    env_audit.add_argument("--json", action="store_true")
+    _add_hmac_args(env_audit)
+
+    rt = sub.add_parser("runtime", help="Passively observe fetch/XHR/WebSocket traffic and live heap objects")
+    rt.add_argument("target", nargs="?", default="1", help="Tab selector (default: 1)")
+    rt.add_argument("--endpoint", default=DEFAULT_ENDPOINT)
+    rt.add_argument("--duration-ms", type=int, default=1500)
+    rt.add_argument("--search", default="", help="Filter globals and heap object previews")
+    rt.add_argument("--prototype", action="append", default=[], help="Allowlisted JS prototype to query (repeatable)")
+    rt.add_argument("--no-heap", action="store_true", help="Skip Runtime.queryObjects heap inspection")
+    rt.add_argument("--timeout", type=float, default=20.0)
+    rt.add_argument("--redact-level", choices=("basic", "strict"), default="basic")
+    rt.add_argument("--no-redact", action="store_true")
+    rt.add_argument("--output", "-o", default="")
+    rt.add_argument("--bundle", "--bundle-out", dest="bundle", default="")
+    rt.add_argument("--json", action="store_true")
+    _add_hmac_args(rt)
+
+    agent = sub.add_parser("agent", help="Run a prompt-driven audit (rehearsal by default; opt-in --allow-interaction)")
+    agent.add_argument("prompt", help="Natural-language instruction (EN or VI)")
+    agent.add_argument("--target", default="1", help="Primary tab selector (default: 1)")
+    agent.add_argument("--endpoint", default=DEFAULT_ENDPOINT)
+    agent.add_argument("--allow-interaction", action="store_true", help="Enable opt-in ControlledInteractionGuard actuation")
+    agent.add_argument("--allow-domain", action="append", default=[], help="Allow navigation only to listed domains (repeatable)")
+    agent.add_argument("--max-steps", type=int, default=12)
+    agent.add_argument("--wpm", type=float, default=65.0)
+    agent.add_argument("--seed", type=int, default=None)
+    agent.add_argument("--llm-endpoint", default="", help="Optional loopback OpenAI-compatible chat endpoint")
+    agent.add_argument("--llm-model", default="qwen2.5:7b")
+    agent.add_argument("--llm-api-key-env", default="")
+    agent.add_argument("--allow-remote-llm", action="store_true")
+    agent.add_argument("--timeout", type=float, default=20.0)
+    agent.add_argument("--redact-level", choices=("basic", "strict"), default="basic")
+    agent.add_argument("--no-redact", action="store_true")
+    agent.add_argument("--output", "-o", default="")
+    agent.add_argument("--bundle", "--bundle-out", dest="bundle", default="")
+    agent.add_argument("--json", action="store_true")
+    _add_hmac_args(agent)
     return parser
 
 
@@ -821,6 +872,97 @@ def main(argv: list[str] | None = None) -> int:
             return EXIT_OK if result["ok"] else EXIT_ERROR
         if args.command == "inspect-bundle":
             result = inspect_bundle(args.bundle)
+            _print_json(result)
+            return EXIT_OK if result.get("ok") else EXIT_ERROR
+        if args.command == "env-audit":
+            endpoint = resolve_endpoint(args.endpoint)
+            redactor = Redactor(enabled=not bool(args.no_redact), level=str(args.redact_level))
+            result = asyncio.run(
+                capture_environment_audits(
+                    endpoint,
+                    selectors=list(args.targets) or None,
+                    timeout=float(args.timeout),
+                    redactor=redactor,
+                )
+            )
+            if args.output:
+                _write_json(args.output, result)
+            if args.bundle:
+                result["bundle"] = build_bundle(
+                    result,
+                    [],
+                    output_path=args.bundle,
+                    metadata={"mode": "env_audit", "endpoint": endpoint},
+                    hmac_key=_hmac_key_from_args(args),
+                )
+            _print_json(result)
+            flagged = any(
+                a["challenge_gate"]["detected"] or a["posture"] in ("challenge_gated", "security_warning")
+                for a in result.get("audits") or []
+            )
+            return EXIT_DIFF if (args.fail_on_exposure and flagged) else EXIT_OK
+        if args.command == "runtime":
+            endpoint = resolve_endpoint(args.endpoint)
+            redactor = Redactor(enabled=not bool(args.no_redact), level=str(args.redact_level))
+            result = asyncio.run(
+                capture_runtime_audit(
+                    endpoint,
+                    selector=str(args.target),
+                    duration_ms=max(0, int(args.duration_ms)),
+                    include_heap=not bool(args.no_heap),
+                    prototypes=list(args.prototype) or None,
+                    search_query=str(args.search or ""),
+                    timeout=float(args.timeout),
+                    redactor=redactor,
+                )
+            )
+            if args.output:
+                _write_json(args.output, result)
+            if args.bundle:
+                result["bundle"] = build_bundle(
+                    result,
+                    [],
+                    output_path=args.bundle,
+                    metadata={"mode": "runtime_audit", "endpoint": endpoint},
+                    hmac_key=_hmac_key_from_args(args),
+                )
+            _print_json(result)
+            return EXIT_OK
+        if args.command == "agent":
+            endpoint = resolve_endpoint(args.endpoint)
+            redactor = Redactor(enabled=not bool(args.no_redact), level=str(args.redact_level))
+            llm_planner = (
+                LocalLLMPlanner(
+                    args.llm_endpoint,
+                    model=str(args.llm_model),
+                    api_key_env=str(args.llm_api_key_env),
+                    allow_remote_endpoint=bool(args.allow_remote_llm),
+                    max_steps=int(args.max_steps),
+                )
+                if str(args.llm_endpoint or "").strip()
+                else None
+            )
+            runner = BrowserAgentRunner(
+                allow_interaction=bool(args.allow_interaction),
+                allowed_domains=list(args.allow_domain or []),
+                max_steps=int(args.max_steps),
+                wpm=float(args.wpm),
+                seed=args.seed,
+                redactor=redactor,
+                llm_planner=llm_planner,
+            )
+            result = asyncio.run(
+                runner.run(
+                    endpoint,
+                    args.prompt,
+                    target_selector=str(args.target),
+                    timeout=float(args.timeout),
+                    bundle_path=str(args.bundle or ""),
+                    hmac_key=_hmac_key_from_args(args),
+                )
+            )
+            if args.output:
+                _write_json(args.output, result)
             _print_json(result)
             return EXIT_OK if result.get("ok") else EXIT_ERROR
     except (CDPError, ValueError, OSError) as exc:

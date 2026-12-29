@@ -16,12 +16,12 @@ AuditBrowser CDP connects directly to Chromium-based browsers over the Chrome De
 
 > Standalone, local-only, and key-free: **no cloud AI APIs, no telemetry, no external assets**, and only one runtime dependency (`websockets>=12`).
 
-**Version:** 0.3.1 · **License:** MIT · **Platform:** Windows / Linux / macOS · **Python:** 3.10+
+**Version:** 0.4.0 · **License:** MIT · **Platform:** Windows / Linux / macOS · **Python:** 3.10+
 
 ### Download for non-developers
 
 - **Windows executable:** download `AuditBrowser.exe` from the [latest GitHub Release](https://github.com/minhchi002/AuditBrowser-CDP/releases/latest) (no Python installation required).
-- **Python package:** download `auditbrowser_cdp-0.3.1-py3-none-any.whl` and `.tar.gz` (plus `SHA256SUMS.txt` for integrity verification) from the same Release, or install from source below.
+- **Python package:** download `auditbrowser_cdp-0.4.0-py3-none-any.whl` and `.tar.gz` (plus `SHA256SUMS.txt` for integrity verification) from the same Release, or install from source below.
 - **SmartScreen note:** `AuditBrowser.exe` is unsigned, so Windows SmartScreen may show a prompt. Choose **More info → Run anyway**.
 
 ---
@@ -132,7 +132,20 @@ flowchart LR
   - `bundle_replaced` (valid swapped archive whose `archive_sha256`, `merkle_root_sha256`, or `audit_id` changed from baseline)
   - `sidecar_tampered` / `sidecar_deleted`
   - `bundle_deleted` / `bundle_added`
-- Optional persistent baseline JSON (`--baseline`) and append-only secret-free JSONL event log (`--events-out`).
+- **Optional persistent baseline JSON (`--baseline`) and append-only secret-free JSONL event log (`--events-out`).**
+
+### 9. Environment & challenge-gate auditing (`env-audit`)
+- Passively inspects `navigator.webdriver`, User-Agent vs `platform` / `userAgentData` consistency, `window.chrome`, plugins/languages counts, viewport dimensions, WebGL vendor/renderer summary, and HTTPS/CSP posture.
+- Detects visible CAPTCHA / anti-bot gates (`reCAPTCHA`, `hCaptcha`, `Cloudflare Turnstile`, challenge DOM/titles) and enforces `action_policy: "stop_and_report"` — **never spoofs browser fingerprints or bypasses anti-bot challenges**.
+
+### 10. Passive runtime instrumentation & live heap inspection (`runtime`)
+- Subscribes passively to CDP `Network.*` and `Runtime.exceptionThrown` events to track Fetch/XHR calls with `p50`/`p95` latency and HTTP errors, plus WebSocket handshakes and redacted frame previews.
+- Lists custom `window` globals (omitting sensitive key names) and queries allowlisted built-in prototypes via `Runtime.queryObjects` → `Runtime.getProperties` → `Runtime.releaseObjectGroup`.
+
+### 11. Humanized kinematics & prompt-driven browser agent (`agent`)
+- Seedable `cubic_bezier_path()` (interior `15%..85%` bbox clamping, minimum-jerk easing, Fitts timing), digraph-aware `natural_typing_schedule()`, and exact-sum decaying `inertial_scroll_steps()`.
+- `BrowserAgentRunner` follows **Prompt Safety Gate → Plan → Rehearse (default, read-only) or Controlled Act → Verify → Redacted Trace → Optional `.abzip` Bundle**.
+- Supports an offline EN/VI `DeterministicPromptPlanner` and an opt-in loopback-first OpenAI-compatible `LocalLLMPlanner`. Interactive actuation requires explicit `--allow-interaction` (`ControlledInteractionGuard`), which still forbids script injection, cookie/storage mutation, and non-`http(s)` navigation. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full dual-guard matrix.
 
 ---
 
@@ -277,6 +290,26 @@ auditbrowser watch-bundles out/ --once --baseline out/baseline.json --events-out
 auditbrowser watch-bundles out/ --interval 2 --deep-interval 30 --baseline out/baseline.json --events-out out/integrity.jsonl --json
 ```
 
+### 7. Environment audit, runtime instrumentation & prompt agent (`v0.4.0`)
+
+```bash
+# Run the self-contained end-to-end demo (ephemeral local mock CDP server, zero network calls)
+python examples/demo_walkthrough.py
+
+# Passive browser environment & challenge-gate audit (read-only)
+auditbrowser env-audit --endpoint auto --fail-on-exposure
+
+# Passive fetch/XHR/WebSocket + live heap object search
+auditbrowser runtime 1 --endpoint auto --duration-ms 2000 --search cart --bundle out/runtime.abzip
+
+# Prompt-driven agent in default read-only rehearsal mode (zero mutations)
+auditbrowser agent "type 'ultrabook' into 'Search' then click 'Save' in 'Confirm'" --endpoint auto
+
+# Opt-in controlled humanized actuation with domain allowlist and audited trace bundle
+auditbrowser agent "type 'ultrabook' into 'Search' then scroll down 200 then click 'Save' in 'Confirm'" \
+  --endpoint auto --allow-interaction --allow-domain demo.example --bundle out/agent.abzip
+```
+
 ---
 
 ## CLI reference
@@ -301,6 +334,9 @@ Exit codes: `0` success · `1` error / failed verification · `2` diff / violati
 | `watch-bundles PATH` | Monitor audit bundles for tampering, replacement, sidecar drift, or deletion |
 | `verify-bundle BUNDLE` | Verify archive, manifest, files, 64 KiB chunks, Merkle root, and optional HMAC |
 | `inspect-bundle BUNDLE` | Print manifest summary, `hmac_key_id`, `chunked_merkle`, and file inventory |
+| `env-audit [TARGETS...]` | Passive browser environment, exposure score, and challenge-gate audit |
+| `runtime [TARGET]` | Observe fetch/XHR/WebSocket traffic, exceptions, globals, and heap prototypes |
+| `agent PROMPT` | Prompt-driven audit/workflow (rehearsal by default; opt-in `--allow-interaction`) |
 
 ### Common capture & batch flags (`snapshot` / `compare` / `audit` / `synthesize`)
 
@@ -396,9 +432,10 @@ asyncio.run(main())
 
 `ReadOnlyCDPGuard` is the single outbound choke point for every WebSocket command.
 
-- **Allowed read-only methods:** `Accessibility.enable`, `Accessibility.getFullAXTree`, `Browser.getVersion`, `DOM.describeNode`, `DOM.getDocument`, `DOMSnapshot.captureSnapshot`, `DOMStorage.enable`, `DOMStorage.getDOMStorageItems`, `Log.enable`, `Network.enable`, `Network.getCookies`, `Page.enable`, `Page.getFrameTree`, `Page.getLayoutMetrics`, `Runtime.enable`, `Runtime.evaluate` *(exact two built-in expressions only)*, `Storage.getCookies`, `SystemInfo.getProcessInfo`, `Target.getTargets`.
-- **Allowed `Runtime.evaluate` expressions:** `SAFE_STORAGE_JS` and `SAFE_PAGE_STRUCTURE_JS` — never arbitrary JavaScript, never `document.cookie`, never storage writes, never DOM mutations.
-- **Explicitly forbidden (non-exhaustive):** `Page.navigate`, `Page.reload`, `Page.captureScreenshot`, `Page.handleJavaScriptDialog`, `Input.*`, `Runtime.callFunctionOn`, `Runtime.compileScript`, `Runtime.runScript`, `DOM.set*`, `DOM.removeNode`, `DOM.focus`, `DOMStorage.set/remove/clear`, `Network.setCookie/deleteCookies/clearBrowserCookies`, `Storage.set/clear*`, `Target.create/close/activateTarget`, `Browser.close`, `Fetch.enable`, and any command outside the allowlist.
+- **Allowed read-only methods:** `Accessibility.enable`, `Accessibility.getFullAXTree`, `Browser.getVersion`, `DOM.describeNode`, `DOM.getDocument`, `DOMSnapshot.captureSnapshot`, `DOMStorage.enable`, `DOMStorage.getDOMStorageItems`, `Log.enable`, `Network.enable`, `Network.getCookies`, `Page.enable`, `Page.getFrameTree`, `Page.getLayoutMetrics`, `Runtime.enable`, `Runtime.evaluate` *(exact built-in expressions or allowlisted prototypes only)*, `Runtime.getProperties`, `Runtime.queryObjects`, `Runtime.releaseObjectGroup`, `Storage.getCookies`, `SystemInfo.getProcessInfo`, `Target.getTargets`.
+- **Allowed `Runtime.evaluate` expressions:** `SAFE_STORAGE_JS`, `SAFE_PAGE_STRUCTURE_JS`, `SAFE_ENV_AUDIT_JS`, `SAFE_WINDOW_GLOBALS_JS`, and `SAFE_INTERACTIVE_TARGETS_JS` (plus 11 exact built-in prototype lookups when `returnByValue=False`) — never arbitrary JavaScript, never `document.cookie`, never storage writes, never DOM mutations.
+- **Explicitly forbidden (non-exhaustive):** `Page.addScriptToEvaluateOnNewDocument`, `Page.navigate`, `Page.reload`, `Page.captureScreenshot`, `Page.handleJavaScriptDialog`, `Input.*`, `Runtime.callFunctionOn`, `Runtime.compileScript`, `Runtime.runScript`, `DOM.set*`, `DOM.removeNode`, `DOM.focus`, `DOMStorage.set/remove/clear`, `Network.setCookie/deleteCookies/clearBrowserCookies`, `Storage.set/clear*`, `Target.create/close/activateTarget`, `Browser.close`, `Fetch.enable`, and any command outside the allowlist.
+- **Opt-in `ControlledInteractionGuard`:** only activated when `--allow-interaction` / `allow_interaction=True` is passed explicitly to `agent`; still blocks stealth script injection, cookie/storage mutation, `Runtime.callFunctionOn`, and non-`http(s)` navigation. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
@@ -445,9 +482,11 @@ AuditBrowser CDP/
 │   ├── tests.yml           # CI lint + pytest across Ubuntu/Windows & Python 3.10/3.12
 │   └── release.yml         # Windows PyInstaller EXE + wheel/sdist + SHA256SUMS + Release
 ├── docs/
+│   ├── ARCHITECTURE.md     # Dual-guard model & six architectural pillars (v0.4.0)
 │   ├── BUNDLE_FORMAT.md    # Bundle hash chain & independent stdlib verification
 │   └── audit-preview.svg   # Crisp vector overview generated from real fixtures
 ├── examples/
+│   ├── demo_walkthrough.py # Self-contained end-to-end demo (zero external browser)
 │   ├── schemas/
 │   │   └── order_summary_schema.json
 │   └── snapshots/
@@ -460,7 +499,11 @@ AuditBrowser CDP/
 │   ├── __main__.py
 │   ├── cdp.py              # endpoint discovery, ReadOnlyCDPGuard, tab_uid, WS client
 │   ├── redaction.py        # basic/strict PII & secret scrubbing + category stats
-│   ├── structured.py       # allowlisted read-only DOM/ARIA/price/AX extraction
+│   ├── structured.py       # allowlisted read-only DOM/ARIA/env/globals/targets JS
+│   ├── env_audit.py        # passive environment & challenge-gate auditor
+│   ├── runtime.py          # passive fetch/XHR/WS instrumentation & heap inspection
+│   ├── humanized.py        # Bézier/typing/scroll kinematics & ControlledInteractionGuard
+│   ├── agent.py            # prompt safety gate, EN/VI + local LLM planners & runner
 │   ├── snapshot.py         # snapshot models, DOMSnapshot parser, batch capture
 │   ├── diff.py             # deterministic diff engine (incl. cell-level table diffs)
 │   ├── synthesis.py        # canonical 21-criterion EN/VI spec/price matrix & scorecard
@@ -476,7 +519,8 @@ AuditBrowser CDP/
 │   ├── test_diff_engine.py
 │   ├── test_bundle_and_cli.py
 │   ├── test_structured_and_reports.py
-│   └── test_v030_upgrades.py
+│   ├── test_v030_upgrades.py
+│   └── test_v040_top_tier.py
 ├── CHANGELOG.md
 ├── LICENSE
 ├── pyproject.toml

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auditbrowser-cdp"
-version = "0.3.1"
+version = "0.4.0"
 description = "Read-only, zero-mutation Chrome DevTools Protocol auditor: live multi-tab DOM/storage/log diffing with SHA-256 auditable bundles."
 readme = "README.md"
 requires-python = ">=3.10"

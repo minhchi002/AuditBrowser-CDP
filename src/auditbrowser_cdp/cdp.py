@@ -15,7 +15,13 @@ from pathlib import Path
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
-from auditbrowser_cdp.structured import SAFE_PAGE_STRUCTURE_JS
+from auditbrowser_cdp.structured import (
+    SAFE_ENV_AUDIT_JS,
+    SAFE_INTERACTIVE_TARGETS_JS,
+    SAFE_PAGE_STRUCTURE_JS,
+    SAFE_PROTOTYPE_EXPRESSIONS,
+    SAFE_WINDOW_GLOBALS_JS,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -395,7 +401,10 @@ ALLOWED_READONLY_METHODS = frozenset(
         "Page.getFrameTree",
         "Page.getLayoutMetrics",
         "Runtime.enable",
-        "Runtime.evaluate",  # exact allowlisted read-only expressions only
+        "Runtime.evaluate",  # exact allowlisted read-only expressions or prototype lookups only
+        "Runtime.queryObjects",
+        "Runtime.getProperties",
+        "Runtime.releaseObjectGroup",
         "Log.enable",
         "Network.enable",
         "Network.getCookies",
@@ -410,11 +419,21 @@ ALLOWED_READONLY_METHODS = frozenset(
     }
 )
 
-SAFE_READONLY_EXPRESSIONS = frozenset({SAFE_STORAGE_JS, SAFE_PAGE_STRUCTURE_JS})
+SAFE_READONLY_EXPRESSIONS = frozenset(
+    {
+        SAFE_STORAGE_JS,
+        SAFE_PAGE_STRUCTURE_JS,
+        SAFE_ENV_AUDIT_JS,
+        SAFE_WINDOW_GLOBALS_JS,
+        SAFE_INTERACTIVE_TARGETS_JS,
+    }
+)
+SAFE_READONLY_OBJECT_GROUP = "auditbrowser-ro"
 
 # Explicitly enumerated mutation / input / lifecycle methods so error messages are useful.
 FORBIDDEN_METHODS = frozenset(
     {
+        "Page.addScriptToEvaluateOnNewDocument",
         "Page.navigate",
         "Page.reload",
         "Page.captureScreenshot",
@@ -466,11 +485,37 @@ class ReadOnlyCDPGuard:
             raise CDPReadOnlyViolation(f"CDP method is not allowlisted for read-only auditing: {clean_method}")
         if clean_method == "Runtime.evaluate":
             expression = str(clean_params.get("expression") or "").strip()
-            if expression not in SAFE_READONLY_EXPRESSIONS:
-                raise CDPReadOnlyViolation("Runtime.evaluate is only allowed for exact built-in read-only expressions.")
             if clean_params.get("userGesture") or clean_params.get("awaitPromise"):
                 raise CDPReadOnlyViolation("Runtime.evaluate must not request userGesture or awaitPromise.")
-            clean_params = {"expression": expression, "returnByValue": True, "awaitPromise": False}
+            if expression in SAFE_READONLY_EXPRESSIONS:
+                clean_params = {"expression": expression, "returnByValue": True, "awaitPromise": False}
+            elif expression in SAFE_PROTOTYPE_EXPRESSIONS and clean_params.get("returnByValue") is False:
+                clean_params = {
+                    "expression": expression,
+                    "returnByValue": False,
+                    "awaitPromise": False,
+                    "objectGroup": SAFE_READONLY_OBJECT_GROUP,
+                    "silent": True,
+                }
+            else:
+                raise CDPReadOnlyViolation("Runtime.evaluate is only allowed for exact built-in read-only expressions.")
+        elif clean_method == "Runtime.queryObjects":
+            proto_id = str(clean_params.get("prototypeObjectId") or "").strip()
+            if not proto_id:
+                raise CDPReadOnlyViolation("Runtime.queryObjects requires a non-empty prototypeObjectId.")
+            clean_params = {"prototypeObjectId": proto_id, "objectGroup": SAFE_READONLY_OBJECT_GROUP}
+        elif clean_method == "Runtime.getProperties":
+            object_id = str(clean_params.get("objectId") or "").strip()
+            if not object_id:
+                raise CDPReadOnlyViolation("Runtime.getProperties requires a non-empty objectId.")
+            clean_params = {
+                "objectId": object_id,
+                "ownProperties": True,
+                "accessorPropertiesOnly": False,
+                "generatePreview": True,
+            }
+        elif clean_method == "Runtime.releaseObjectGroup":
+            clean_params = {"objectGroup": SAFE_READONLY_OBJECT_GROUP}
         self.dispatched_methods.append(clean_method)
         return clean_params
 

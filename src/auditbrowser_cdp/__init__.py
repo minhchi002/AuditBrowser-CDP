@@ -2,8 +2,16 @@
 
 from __future__ import annotations
 
-__version__ = "0.3.1"
+__version__ = "0.4.0"
 
+from auditbrowser_cdp.agent import (  # noqa: E402
+    AgentPlan,
+    AgentStep,
+    BrowserAgentRunner,
+    DeterministicPromptPlanner,
+    LocalLLMPlanner,
+    check_prompt_safety,
+)
 from auditbrowser_cdp.bundle import (  # noqa: E402
     MERKLE_CHUNK_SIZE,
     build_bundle,
@@ -43,6 +51,21 @@ from auditbrowser_cdp.diff import (
     diff_page_structure,
     diff_storage,
 )
+from auditbrowser_cdp.env_audit import (  # noqa: E402
+    analyze_environment,
+    audit_tab_environment,
+    capture_environment_audits,
+    detect_challenge_gate,
+)
+from auditbrowser_cdp.humanized import (  # noqa: E402
+    ActionCircuitBreaker,
+    ControlledInteractionGuard,
+    InteractiveExecutor,
+    cubic_bezier_path,
+    inertial_scroll_steps,
+    natural_typing_schedule,
+    resolve_interactive_target,
+)
 from auditbrowser_cdp.integrity import (  # noqa: E402
     BundleIntegrityMonitor,
     IntegrityWatchDaemon,
@@ -55,6 +78,11 @@ from auditbrowser_cdp.report import (  # noqa: E402
     render_synthesis_csv,
     render_synthesis_html,
     render_synthesis_markdown,
+)
+from auditbrowser_cdp.runtime import (  # noqa: E402
+    RuntimeInstrumentationCollector,
+    capture_runtime_audit,
+    inspect_live_objects,
 )
 from auditbrowser_cdp.schema_check import (  # noqa: E402
     FieldRule,
@@ -79,7 +107,11 @@ from auditbrowser_cdp.snapshot import (  # noqa: E402
     get_tab_short_label,
 )
 from auditbrowser_cdp.structured import (  # noqa: E402
+    SAFE_ENV_AUDIT_JS,
+    SAFE_INTERACTIVE_TARGETS_JS,
     SAFE_PAGE_STRUCTURE_JS,
+    SAFE_PROTOTYPE_EXPRESSIONS,
+    SAFE_WINDOW_GLOBALS_JS,
     detect_page_drift,
     normalize_page_structure,
 )
@@ -92,22 +124,35 @@ from auditbrowser_cdp.synthesis import (  # noqa: E402
 )
 
 __all__ = [
+    "ActionCircuitBreaker",
+    "AgentPlan",
+    "AgentStep",
+    "BrowserAgentRunner",
     "BundleIntegrityMonitor",
     "CANONICAL_SPEC_CATALOG",
     "CDPConnectionError",
     "CDPError",
     "CDPReadOnlyViolation",
+    "ControlledInteractionGuard",
     "ConsoleRecord",
     "CookieRecord",
     "DOMNode",
+    "DeterministicPromptPlanner",
     "FieldRule",
     "IntegrityWatchDaemon",
+    "InteractiveExecutor",
+    "LocalLLMPlanner",
     "LogCollector",
     "MERKLE_CHUNK_SIZE",
     "NetworkRecord",
     "ReadOnlyCDPGuard",
     "Redactor",
+    "RuntimeInstrumentationCollector",
+    "SAFE_ENV_AUDIT_JS",
+    "SAFE_INTERACTIVE_TARGETS_JS",
     "SAFE_PAGE_STRUCTURE_JS",
+    "SAFE_PROTOTYPE_EXPRESSIONS",
+    "SAFE_WINDOW_GLOBALS_JS",
     "SnapshotExtractor",
     "SnapshotNormalizer",
     "TAB_PALETTE",
@@ -115,17 +160,24 @@ __all__ = [
     "TabInfo",
     "TabSnapshot",
     "__version__",
+    "analyze_environment",
+    "audit_tab_environment",
     "build_bundle",
     "build_merkle_proof",
+    "capture_environment_audits",
+    "capture_runtime_audit",
     "capture_single_tab",
     "capture_tab_batch",
     "capture_tab_snapshots",
+    "check_prompt_safety",
     "compare_many",
     "compare_snapshots",
     "compute_content_bundle_sha256",
     "compute_file_chunks",
     "compute_hmac_key_id",
     "compute_merkle_root_sha256",
+    "cubic_bezier_path",
+    "detect_challenge_gate",
     "diff_console",
     "diff_cookies",
     "diff_dom",
@@ -138,9 +190,12 @@ __all__ = [
     "extract_snapshot_specs",
     "get_tab_palette",
     "get_tab_short_label",
+    "inertial_scroll_steps",
     "inspect_bundle",
+    "inspect_live_objects",
     "load_hmac_key",
     "make_tab_uid",
+    "natural_typing_schedule",
     "normalize_page_structure",
     "parse_price_value",
     "parse_unit_value",
@@ -153,6 +208,7 @@ __all__ = [
     "render_synthesis_html",
     "render_synthesis_markdown",
     "resolve_endpoint",
+    "resolve_interactive_target",
     "select_tabs",
     "select_tabs_detailed",
     "strip_tab_uid",

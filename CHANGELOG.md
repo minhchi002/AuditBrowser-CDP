@@ -2,6 +2,24 @@
 
 All notable changes to **AuditBrowser CDP** are documented in this file.
 
+## 0.4.0 — 2026-12-30
+
+### Added
+- **Read-only browser environment & challenge-gate auditor (`env_audit.py`, CLI `env-audit`)**:
+  - Passively audits `navigator.webdriver`, User-Agent vs `platform` / `userAgentData` consistency, `window.chrome`, plugins/languages counts, viewport dimensions, WebGL vendor/renderer summary, and HTTPS/CSP posture.
+  - Detects CAPTCHA and anti-bot challenge gates (`reCAPTCHA`, `hCaptcha`, `Cloudflare Turnstile`, challenge DOM/titles) and enforces `action_policy="stop_and_report"` instead of bypassing gates or spoofing browser fingerprints.
+- **Passive runtime instrumentation & live heap inspection (`runtime.py`, CLI `runtime`)**:
+  - `RuntimeInstrumentationCollector` captures Fetch/XHR requests with `p50`/`p95` latency and HTTP error tracking, WebSocket handshakes/frames (redacted previews), and runtime exceptions without script injection.
+  - `inspect_live_objects()` lists custom `window` globals (excluding sensitive key names) and queries allowlisted built-in prototypes via `Runtime.queryObjects` → `Runtime.getProperties` → `Runtime.releaseObjectGroup`.
+- **Humanized input kinematics & opt-in controlled interaction (`humanized.py`)**:
+  - Seedable `cubic_bezier_path()` (safe interior `15%..85%` bbox clamping, minimum-jerk easing, Fitts timing), digraph-aware `natural_typing_schedule()`, and exact-sum decaying `inertial_scroll_steps()`.
+  - Container-disambiguated `resolve_interactive_target()`, `ActionCircuitBreaker`, and opt-in `ControlledInteractionGuard` (`--allow-interaction`), which still hard-blocks `Page.addScriptToEvaluateOnNewDocument`, cookie/storage mutations, `Runtime.callFunctionOn`, and non-`http(s)` navigation.
+- **Prompt-driven browser agent (`agent.py`, CLI `agent`)**:
+  - `check_prompt_safety()` refuses CAPTCHA-bypass or stealth/fingerprint-spoofing prompts before planning.
+  - Includes offline EN/VI `DeterministicPromptPlanner`, opt-in loopback-first `LocalLLMPlanner`, and `BrowserAgentRunner` defaulting to **read-only rehearsal mode** with redacted trace output and optional `.abzip` bundle packaging.
+- **Architecture documentation & runnable demo**:
+  - Added `docs/ARCHITECTURE.md` and `examples/demo_walkthrough.py`.
+
 ## 0.3.1 — 2026-12-30
 
 ### Fixed

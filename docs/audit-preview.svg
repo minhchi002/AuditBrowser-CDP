@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" role="img" aria-label="AuditBrowser CDP v0.3.1 CLI verification and multi-tab specification matrix preview">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" role="img" aria-label="AuditBrowser CDP v0.4.0 CLI verification and multi-tab specification matrix preview">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#0b1120"/>
@@ -31,7 +31,7 @@
   <line x1="1" y1="55" x2="1119" y2="55" stroke="#334155" stroke-width="1"/>
   <circle cx="28" cy="28" r="6" fill="#38bdf8"/>
   <text x="44" y="34" class="sans t-white" font-size="18" font-weight="700">AuditBrowser CDP</text>
-  <text x="210" y="33" class="mono t-muted" font-size="13">v0.3.1  ·  local-only  ·  MIT</text>
+  <text x="210" y="33" class="mono t-muted" font-size="13">v0.4.0  ·  local-only  ·  MIT</text>
 
   <!-- Status pills -->
   <rect x="655" y="16" width="142" height="24" rx="12" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
