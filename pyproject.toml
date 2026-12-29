@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "auditbrowser-cdp"
+version = "0.3.0"
+description = "Read-only, zero-mutation Chrome DevTools Protocol auditor: live multi-tab DOM/storage/log diffing with SHA-256 auditable bundles."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "minhchi002" }]
+keywords = ["cdp", "chrome-devtools-protocol", "audit", "diff", "browser", "read-only", "sha256", "merkle", "hmac", "redaction", "table-validation", "browser-audit"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Software Development :: Testing",
+  "Topic :: Security",
+]
+dependencies = [
+  "websockets>=12",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+packaging = ["pyinstaller>=6.0", "build>=1.2", "twine>=5.0"]
+
+[project.urls]
+Homepage = "https://github.com/minhchi002/AuditBrowser-CDP"
+Repository = "https://github.com/minhchi002/AuditBrowser-CDP"
+Issues = "https://github.com/minhchi002/AuditBrowser-CDP/issues"
+Changelog = "https://github.com/minhchi002/AuditBrowser-CDP/blob/main/CHANGELOG.md"
+
+[project.scripts]
+auditbrowser = "auditbrowser_cdp.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

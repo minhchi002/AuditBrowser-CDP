@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "laptop-store-b",
+  "captured_at": 1767000002.0,
+  "endpoint": "http://127.0.0.1:9222",
+  "tab_id": "BBB222CCC333DDD444EEE555FFF66602",
+  "title": "Ultrabook 14 Pro — Store B",
+  "url": "https://store-b.example/en/ultrabook-14-pro",
+  "dom": [
+    {
+      "path": "doc0/html[1]",
+      "tag": "html",
+      "attributes": {"lang": "en"},
+      "text": ""
+    },
+    {
+      "path": "doc0/html[1]/body[1]/main[1]/h1[1]",
+      "tag": "h1",
+      "attributes": {"class": "product-title"},
+      "text": "Ultrabook 14 Pro"
+    }
+  ],
+  "storage": {
+    "local_storage": {"currency": "VND"},
+    "session_storage": {}
+  },
+  "cookies": [],
+  "network": [],
+  "console": [],
+  "page": {
+    "ready_state": "complete",
+    "title": "Ultrabook 14 Pro — Store B",
+    "url": "https://store-b.example/en/ultrabook-14-pro",
+    "description": "14-inch aluminum laptop with 32 GB RAM, 512 GB SSD, 144 Hz display, and 18-month warranty.",
+    "headings": ["Ultrabook 14 Pro", "Specifications"],
+    "meta": {
+      "og:title": "Ultrabook 14 Pro — Store B",
+      "description": "14-inch aluminum laptop with 32 GB RAM, 512 GB SSD, 144 Hz display, and 18-month warranty."
+    },
+    "links": [],
+    "forms": [],
+    "tables": [
+      {
+        "table_index": 1,
+        "caption": "Display & Power",
+        "headers": ["Feature", "Value"],
+        "rows": [
+          ["Refresh Rate", "144 Hz"],
+          ["Battery", "63 Wh"]
+        ],
+        "row_count": 2,
+        "col_count": 2
+      }
+    ],
+    "key_values": {
+      "Sale Price": "22,49 triệu",
+      "Memory": "32 GB",
+      "Storage": "512 GB",
+      "Weight": "1.35 kg",
+      "Warranty": "18 tháng",
+      "Processor": "Core Ultra 7 155H"
+    },
+    "json_ld": [
+      {
+        "@type": "Product",
+        "name": "Ultrabook 14 Pro",
+        "brand": {"name": "ZenBook Lab"},
+        "aggregateRating": {"ratingValue": "4.9", "bestRating": "5"},
+        "offers": {"@type": "Offer", "priceCurrency": "VND", "price": "22490000", "availability": "https://schema.org/InStock"}
+      }
+    ],
+    "accessibility": {
+      "node_count": 71,
+      "roles": {"RootWebArea": 1, "heading": 2, "table": 1},
+      "landmarks": [{"role": "main", "name": "Specifications"}],
+      "unnamed_interactive_count": 0,
+      "ignored_count": 3,
+      "truncated": false
+    },
+    "drift_detected": false,
+    "drift_reason": ""
+  },
+  "raw_events": [],
+  "metadata": {
+    "target_type": "page",
+    "tab_uid": "cdp:BBB222CCC333DDD444EEE555FFF66602",
+    "domain": "store-b.example",
+    "discovery_index": 2,
+    "browser": "cdp"
+  },
+  "capture": {
+    "zero_mutation_guard": true,
+    "dom_stable": true,
+    "redaction": {"enabled": true, "level": "basic"},
+    "warnings": []
+  }
+}

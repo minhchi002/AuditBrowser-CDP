@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "tab-b-checkout-step2",
+  "captured_at": 1760000005.0,
+  "endpoint": "http://127.0.0.1:9222",
+  "tab_id": "22222222222222222222222222222222",
+  "title": "Checkout — Step 2",
+  "url": "https://shop.example.com/checkout?currency=VND&step=2",
+  "dom": [
+    {
+      "path": "doc0/html[1]",
+      "tag": "html",
+      "attributes": {
+        "lang": "vi"
+      },
+      "text": ""
+    },
+    {
+      "path": "doc0/html[1]/body[1]",
+      "tag": "body",
+      "attributes": {
+        "class": "checkout"
+      },
+      "text": ""
+    },
+    {
+      "path": "doc0/html[1]/body[1]/main[1]",
+      "tag": "main",
+      "attributes": {
+        "id": "app"
+      },
+      "text": ""
+    },
+    {
+      "path": "doc0/html[1]/body[1]/main[1]/h1[1]",
+      "tag": "h1",
+      "attributes": {
+        "class": "title"
+      },
+      "text": "Giỏ hàng (2)"
+    },
+    {
+      "path": "doc0/html[1]/body[1]/main[1]/button[1]",
+      "tag": "button",
+      "attributes": {
+        "data-action": "checkout",
+        "type": "button"
+      },
+      "text": "Tiếp tục thanh toán"
+    },
+    {
+      "path": "doc0/html[1]/body[1]/main[1]/section[1]",
+      "tag": "section",
+      "attributes": {
+        "class": "promo"
+      },
+      "text": "Promo SAVE10"
+    }
+  ],
+  "storage": {
+    "local_storage": {
+      "cart_id": "[REDACTED:sha256:9999999999999999]",
+      "language": "vi",
+      "theme": "light"
+    },
+    "session_storage": {
+      "coupon": "SAVE10",
+      "step": "2"
+    }
+  },
+  "cookies": [
+    {
+      "name": "sessionid",
+      "domain": "shop.example.com",
+      "path": "/",
+      "value": "[REDACTED:sha256:eeee5555ffff6666]",
+      "secure": true,
+      "httpOnly": true,
+      "session": true,
+      "sameSite": "Lax",
+      "expires": 0.0,
+      "value_redacted": true
+    },
+    {
+      "name": "locale",
+      "domain": "shop.example.com",
+      "path": "/",
+      "value": "[REDACTED:sha256:cccc3333dddd4444]",
+      "secure": false,
+      "httpOnly": false,
+      "session": false,
+      "sameSite": "",
+      "expires": 0.0,
+      "value_redacted": true
+    },
+    {
+      "name": "ab_bucket",
+      "domain": "shop.example.com",
+      "path": "/",
+      "value": "[REDACTED:sha256:7777777777777777]",
+      "secure": false,
+      "httpOnly": false,
+      "session": false,
+      "sameSite": "",
+      "expires": 0.0,
+      "value_redacted": true
+    }
+  ],
+  "network": [
+    {
+      "request_id": "1",
+      "method": "GET",
+      "url": "https://shop.example.com/api/cart?currency=VND",
+      "status": 200,
+      "mime_type": "application/json",
+      "resource_type": "XHR",
+      "failed": false,
+      "error_text": "",
+      "timestamp": 10.0
+    },
+    {
+      "request_id": "2",
+      "method": "GET",
+      "url": "https://shop.example.com/api/promo",
+      "status": 200,
+      "mime_type": "application/json",
+      "resource_type": "Fetch",
+      "failed": false,
+      "error_text": "",
+      "timestamp": 10.5
+    },
+    {
+      "request_id": "3",
+      "method": "POST",
+      "url": "https://shop.example.com/api/checkout",
+      "status": 200,
+      "mime_type": "application/json",
+      "resource_type": "Fetch",
+      "failed": false,
+      "error_text": "",
+      "timestamp": 11.0
+    }
+  ],
+  "console": [
+    {
+      "source": "console",
+      "level": "log",
+      "text": "cart loaded",
+      "url": "",
+      "line": 0,
+      "timestamp": 10.2
+    },
+    {
+      "source": "console",
+      "level": "error",
+      "text": "promo endpoint failed: 404",
+      "url": "https://shop.example.com/app.js",
+      "line": 42,
+      "timestamp": 10.6
+    },
+    {
+      "source": "console",
+      "level": "warning",
+      "text": "promo applied",
+      "url": "",
+      "line": 0,
+      "timestamp": 11.1
+    }
+  ],
+  "raw_events": [
+    {
+      "method": "Network.requestWillBeSent",
+      "params": {
+        "requestId": "1",
+        "type": "XHR",
+        "request": {
+          "method": "GET",
+          "url": "https://shop.example.com/api/cart?currency=VND"
+        }
+      },
+      "time": 10.0
+    },
+    {
+      "method": "Network.requestWillBeSent",
+      "params": {
+        "requestId": "3",
+        "type": "Fetch",
+        "request": {
+          "method": "POST",
+          "url": "https://shop.example.com/api/checkout"
+        }
+      },
+      "time": 11.0
+    }
+  ],
+  "metadata": {
+    "target_type": "page",
+    "description": "",
+    "browser": "cdp"
+  },
+  "capture": {
+    "zero_mutation_guard": true,
+    "redaction": {
+      "enabled": true,
+      "max_text_length": 600
+    },
+    "capture_logs": true,
+    "log_duration_ms": 1500,
+    "warnings": []
+  },
+  "page": {
+    "ready_state": "complete",
+    "title": "Checkout — Step 2",
+    "url": "https://shop.example.com/checkout?currency=VND&step=2",
+    "description": "Checkout step 2 payment review.",
+    "headings": [
+      "Giỏ hàng",
+      "Thanh toán"
+    ],
+    "meta": {
+      "description": "Checkout step 2 payment review.",
+      "og:title": "Checkout — Step 2"
+    },
+    "links": [
+      {
+        "text": "Quay lại",
+        "href": "https://shop.example.com/checkout?step=1&currency=VND"
+      }
+    ],
+    "forms": [
+      {
+        "action": "https://shop.example.com/checkout/pay",
+        "method": "post",
+        "fields": [
+          {
+            "tag": "input",
+            "type": "email",
+            "name": "email"
+          },
+          {
+            "tag": "input",
+            "type": "password",
+            "name": "password",
+            "value_redacted": true
+          },
+          {
+            "tag": "select",
+            "type": "select",
+            "name": "payment_method"
+          }
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "table_index": 1,
+        "caption": "Tóm tắt đơn hàng",
+        "headers": [
+          "Sản phẩm",
+          "Số lượng"
+        ],
+        "rows": [
+          [
+            "Áo thun",
+            "1"
+          ],
+          [
+            "Mũ",
+            "2"
+          ]
+        ],
+        "row_count": 2,
+        "col_count": 2
+      }
+    ],
+    "key_values": {
+      "Phương thức thanh toán": "Ví điện tử"
+    },
+    "json_ld": [
+      {
+        "@type": "WebPage",
+        "name": "Checkout — Step 2"
+      }
+    ],
+    "accessibility": {
+      "node_count": 57,
+      "roles": {
+        "RootWebArea": 1,
+        "heading": 2,
+        "button": 2,
+        "textbox": 2,
+        "combobox": 1
+      },
+      "landmarks": [
+        {
+          "role": "main",
+          "name": "Checkout"
+        }
+      ],
+      "headings": [
+        "Giỏ hàng",
+        "Thanh toán"
+      ],
+      "unnamed_interactive_count": 1,
+      "ignored_count": 4,
+      "truncated": false
+    },
+    "drift_detected": false,
+    "drift_reason": ""
+  }
+}

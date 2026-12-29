@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to **AuditBrowser CDP** are documented in this file.
+
+## 0.3.0 — 2026-12-30
+
+### Added
+- **Stable tab identity & fault-isolated batching (`cdp.py`, `snapshot.py`)**:
+  - Immutable `cdp:<id>` `tab_uid`, parsed `domain`, and 1-based `discovery_index` on `TabInfo`.
+  - Prefixed selectors (`cdp:`, `id:`, `domain:`, `title:`, `url:`) and `select_tabs_detailed(..., strict_ambiguity=True)` ambiguity guard.
+  - `capture_tab_batch()` with `asyncio.Semaphore` concurrency, `total_timeout`, per-tab fault isolation (`isolate_failures=True`), exact `tab_uid` column locking, and timing telemetry (`total_ms`, `sum_tab_ms`, `speedup_ratio`, `per_tab_ms`).
+  - Accessible WCAG AA tab color tokens (`TAB_PALETTE`, `get_tab_palette`, `get_tab_short_label`).
+- **Canonical multi-tab specification synthesis & scorecard (`synthesis.py`, `report.py`)**:
+  - EN/VI 21-criterion taxonomy (`price`, `original_price`, `discount`, `cpu`, `ram`, `storage`, `gpu`, `display`, `refresh_rate`, `screen_size`, `battery`, `charging`, `camera`, `weight`, `os`, `ports`, `warranty`, `rating`, `brand`, `availability`, `shipping`).
+  - Currency and unit normalizers (`VND` including `triệu`/`tỷ`/`k`, `USD`, `EUR`, `GBP`, `TB→GB`, `MB→GB`, `g→kg`, `lb→kg`, `năm→months`, `Hz`, `W`, `in`, `MP`, `Wh`/`mAh`).
+  - Cross-currency and mixed-unit guard preventing bogus numeric comparisons across incompatible units.
+  - Zero-JS self-contained HTML, Markdown, and CSV matrix exporters (`render_synthesis_html`, `render_synthesis_markdown`, `render_synthesis_csv`) with `BEST` badges, delta summaries, failed/drifted tab banners, and value scorecard.
+- **Enhanced structured extraction & cell-level table diffs (`structured.py`, `diff.py`)**:
+  - Read-only extraction extended to 2-part spec rows (`li`, `[class*="spec"]`, `[class*="param"]`, `[class*="attr"]`), price microdata (`[itemprop="price"]`, `[data-price]`), and ARIA grids (`[role="table"]`, `[role="grid"]`).
+  - `tables_changed` diff entries now include bounded `rows_added`, `rows_removed`, and `cell_changes`.
+- **Web table schema & ISO data-contract validator (`schema_check.py`)**:
+  - `FieldRule`, `TableContract`, `validate_table_data`, and `validate_snapshot_tables` supporting `string`, `integer`, `float`, `currency`, `percent`, `date` (strict calendar checks + EN/VI date parsing to `YYYY-MM-DD`), and `boolean`.
+  - Diacritic-folded header alias matching, `unique`, `pattern`, `allowed_values`, `min`/`max` bounds, and CLI validation against snapshots or `.abzip`/`.zip` bundles (`validate-tables --fail-on-violation`).
+- **Chunked Merkle verification, inclusion proofs & HMAC key IDs (`bundle.py`)**:
+  - Fixed 64 KiB `file_chunks` SHA-256 digests in `manifest.json` to pinpoint exact corrupted byte chunks (`tampered_chunks`) while preserving the 3-key `files` inventory for full stdlib verifier compatibility.
+  - Non-reversible `hmac_key_id` fingerprint (`compute_hmac_key_id`) and `--hmac-key-file` / `load_hmac_key()` support.
+  - Single-file Merkle inclusion proofs (`build_merkle_proof`, `verify_merkle_proof`, CLI `merkle-proof` and `verify-proof`).
+- **Non-destructive real-time bundle integrity monitor (`integrity.py`)**:
+  - `BundleIntegrityMonitor` and `IntegrityWatchDaemon` with `(size, mtime_ns, sidecar)` fast-path polling and periodic deep verification detecting `bundle_tampered`, `bundle_replaced`, `sidecar_tampered`, `sidecar_deleted`, `bundle_deleted`, and `bundle_added`.
+  - CLI `watch-bundles` with `--once`, `--interval`, `--deep-interval`, `--recursive`, `--baseline`, `--events-out`, and `--fail-on-alert`.
+- **Redaction telemetry & locale patterns (`redaction.py`)**:
+  - Added Vietnam phone numbers, forward-slash Windows user paths, and EN/VI OTP phrase scrubbing.
+  - Added secret-free category counters (`Redactor.stats()`, `reset_stats()`, embedded in `Redactor.info()`).
+- **New CLI commands & flags (`cli.py`)**:
+  - `synthesize`, `synthesize-files`, `validate-tables`, `merkle-proof`, `verify-proof`, `watch-bundles`.
+  - Added `--strict-selectors`, `--isolate-failures`, `--max-concurrency`, `--total-timeout`, `--hmac-key-file`, and `--matrix*` flags.
+- **Fixtures, preview & release automation**:
+  - Added `examples/snapshots/laptop_store_a.json`, `examples/snapshots/laptop_store_b.json`, `examples/schemas/order_summary_schema.json`, `docs/audit-preview.svg`, and `.github/workflows/release.yml` (building standalone `AuditBrowser.exe`, wheel, sdist, and `SHA256SUMS.txt`).
+
+### Fixed
+- Prevented `_PHONE_RE` in `redaction.py` from misclassifying thousands-grouped Vietnamese currency amounts (`24.990.000₫`, `1.250.000 đ`) as phone numbers while keeping real phone number redaction intact.
+- Preserved decimal and grouping separators during unit folding in `synthesis.py` so weights like `1.240 g` normalize accurately to `1.24 kg`.
+- Treated 1-row 2-column tables with generic key headers (`Feature`, `Spec`, `Thông số`, `Tiêu chí`, ...) as key-value pairs in `synthesis.py`.
+- Updated CLI JSON file readers (`_load_snapshot_file`, `validate-tables --schema`, `verify-proof`) to use `utf-8-sig` so UTF-8 BOM JSON files generated by Windows PowerShell 5.1 load cleanly.
+
+## 0.2.0 — 2026-12-28
+
+### Added
+- Structured read-only page extraction (`SAFE_PAGE_STRUCTURE_JS`), `Accessibility.getFullAXTree` summaries, SPA hydration stability wait (`--wait-stable-ms`), and content drift detection.
+- `strict` redaction mode replacing free-form text and URL paths/queries with stable SHA-256 references.
+- Self-contained HTML, Markdown, and CSV report exporters (`render_report_html`, `render_report_markdown`, `render_report_csv`) with XSS escaping.
+- Local CDP endpoint discovery (`endpoints`, `--endpoint auto`, `DevToolsActivePort` probing).
+- Hardened ZIP verification limits (member count, single-member size, total decompressed budget, compression ratio, bounded reads).
+
+## 0.1.0 — 2026-12-25
+
+### Added
+- Initial zero-mutation `ReadOnlyCDPGuard`, async WebSocket CDP session, DOM/storage/cookie/network/console snapshot extractor, deterministic diff engine, privacy-preserving `basic` redaction, deterministic SHA-256 + binary Merkle + optional HMAC-SHA256 audit bundles, and offline `auditbrowser` CLI.

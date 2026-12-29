@@ -1,0 +1,100 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build, test, and packaging dependencies
+        run: |
+          python -m pip install --upgrade pip build twine pyinstaller
+          python -m pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check src tests
+      - name: Tests
+        run: pytest -q
+      - name: Build standalone Windows CLI executable
+        run: |
+          pyinstaller --noconfirm --clean --onefile --console `
+            --name AuditBrowser `
+            --paths src `
+            --collect-submodules auditbrowser_cdp `
+            --collect-submodules websockets `
+            src/auditbrowser_cdp/__main__.py
+      - name: Smoke-test frozen executable
+        shell: pwsh
+        run: |
+          .\dist\AuditBrowser.exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\dist\AuditBrowser.exe compare-files examples/snapshots/tab_a.json examples/snapshots/tab_b.json --matrix --bundle .\smoke.abzip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\dist\AuditBrowser.exe verify-bundle .\smoke.abzip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\dist\AuditBrowser.exe validate-tables examples/snapshots/tab_b.json --schema examples/schemas/order_summary_schema.json --fail-on-violation
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item -Force .\smoke.abzip, .\smoke.abzip.sha256 -ErrorAction SilentlyContinue
+      - name: Build wheel and sdist
+        run: |
+          python -m build --outdir dist
+          python -m twine check dist/*.whl dist/*.tar.gz
+      - name: Generate checksums and release notes
+        shell: pwsh
+        run: |
+          @'
+          import hashlib
+          import os
+          import pathlib
+          import re
+
+          dist = pathlib.Path("dist")
+          files = sorted(p for p in dist.iterdir() if p.is_file() and p.name != "SHA256SUMS.txt")
+          assert len(files) >= 3, files
+          lines = [f"{hashlib.sha256(p.read_bytes()).hexdigest().upper()}  {p.name}" for p in files]
+          (dist / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("\n".join(lines))
+
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.0")
+          ver = tag.lstrip("v")
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(rf"^## {re.escape(ver)}\b.*?(?=^## |\Z)", text, re.M | re.S)
+          section = m.group(0).strip() if m else f"## {tag}\n\nSee CHANGELOG.md for details."
+          notes = (
+              section
+              + "\n\n### Downloads\n"
+              + "- `AuditBrowser.exe` — Standalone Windows single-file CLI binary (no Python installation required).\n"
+              + f"- `auditbrowser_cdp-{ver}-py3-none-any.whl` and `auditbrowser_cdp-{ver}.tar.gz` — Cross-platform Python package.\n"
+              + "- `SHA256SUMS.txt` — Uppercase SHA-256 checksums for all release assets.\n\n"
+              + "> Note: `AuditBrowser.exe` is unsigned, so Windows SmartScreen may show a prompt. Choose **More info -> Run anyway**.\n"
+          )
+          pathlib.Path("release_notes.md").write_text(notes, encoding="utf-8")
+          '@ | python -
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: AuditBrowser CDP ${{ github.ref_name }}
+          body_path: release_notes.md
+          draft: false
+          prerelease: false
+          make_latest: "true"
+          files: |
+            dist/AuditBrowser.exe
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS.txt

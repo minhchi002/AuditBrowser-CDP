@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "laptop-store-a",
+  "captured_at": 1767000000.0,
+  "endpoint": "http://127.0.0.1:9222",
+  "tab_id": "AAA111BBB222CCC333DDD444EEE55501",
+  "title": "Ultrabook 14 Pro — Store A",
+  "url": "https://store-a.example/products/ultrabook-14-pro",
+  "dom": [
+    {
+      "path": "doc0/html[1]",
+      "tag": "html",
+      "attributes": {"lang": "vi"},
+      "text": ""
+    },
+    {
+      "path": "doc0/html[1]/body[1]/main[1]/h1[1]",
+      "tag": "h1",
+      "attributes": {"class": "product-title"},
+      "text": "Ultrabook 14 Pro"
+    }
+  ],
+  "storage": {
+    "local_storage": {"currency": "VND"},
+    "session_storage": {}
+  },
+  "cookies": [],
+  "network": [],
+  "console": [],
+  "page": {
+    "ready_state": "complete",
+    "title": "Ultrabook 14 Pro — Store A",
+    "url": "https://store-a.example/products/ultrabook-14-pro",
+    "description": "14-inch aluminum laptop with 16 GB RAM, 1 TB NVMe SSD, and 2-year official warranty.",
+    "headings": ["Ultrabook 14 Pro", "Thông số kỹ thuật"],
+    "meta": {
+      "og:title": "Ultrabook 14 Pro — Store A",
+      "description": "14-inch aluminum laptop with 16 GB RAM, 1 TB NVMe SSD, and 2-year official warranty."
+    },
+    "links": [],
+    "forms": [],
+    "tables": [
+      {
+        "table_index": 1,
+        "caption": "Thông số hiển thị",
+        "headers": ["Feature", "Value"],
+        "rows": [
+          ["Tần số quét", "120 Hz"],
+          ["Pin", "70 Wh"]
+        ],
+        "row_count": 2,
+        "col_count": 2
+      }
+    ],
+    "key_values": {
+      "Giá bán": "24.990.000₫",
+      "RAM": "16 GB",
+      "SSD": "1 TB",
+      "Trọng lượng": "1.240 g",
+      "Bảo hành": "2 năm",
+      "CPU": "Core Ultra 7 155H"
+    },
+    "json_ld": [
+      {
+        "@type": "Product",
+        "name": "Ultrabook 14 Pro",
+        "brand": {"name": "ZenBook Lab"},
+        "aggregateRating": {"ratingValue": "4.7", "bestRating": "5"},
+        "offers": {"@type": "Offer", "priceCurrency": "VND", "price": "24990000", "availability": "https://schema.org/InStock"}
+      }
+    ],
+    "accessibility": {
+      "node_count": 64,
+      "roles": {"RootWebArea": 1, "heading": 2, "table": 1},
+      "landmarks": [{"role": "main", "name": "Product details"}],
+      "unnamed_interactive_count": 0,
+      "ignored_count": 4,
+      "truncated": false
+    },
+    "drift_detected": false,
+    "drift_reason": ""
+  },
+  "raw_events": [],
+  "metadata": {
+    "target_type": "page",
+    "tab_uid": "cdp:AAA111BBB222CCC333DDD444EEE55501",
+    "domain": "store-a.example",
+    "discovery_index": 1,
+    "browser": "cdp"
+  },
+  "capture": {
+    "zero_mutation_guard": true,
+    "dom_stable": true,
+    "redaction": {"enabled": true, "level": "basic"},
+    "warnings": []
+  }
+}

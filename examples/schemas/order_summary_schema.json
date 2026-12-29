@@ -1,0 +1,23 @@
+{
+  "date_order": "DMY",
+  "min_rows": 1,
+  "strict_extra_columns": true,
+  "fields": [
+    {
+      "name": "Sản phẩm",
+      "type": "string",
+      "required": true,
+      "aliases": ["Product", "Item"],
+      "min_length": 1,
+      "max_length": 120
+    },
+    {
+      "name": "Số lượng",
+      "type": "integer",
+      "required": true,
+      "aliases": ["Quantity", "Qty"],
+      "min_value": 1,
+      "max_value": 1000
+    }
+  ]
+}
