@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "auditbrowser-cdp"
 version = "0.4.0"
-description = "Read-only, zero-mutation Chrome DevTools Protocol auditor: live multi-tab DOM/storage/log diffing with SHA-256 auditable bundles."
+description = "Dual-guard Chrome DevTools Protocol browser auditor & offline prompt agent: multi-tab diffing, passive runtime/network & posture inspection, opt-in humanized actions, and Merkle/HMAC-signed bundles."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "minhchi002" }]
-keywords = ["cdp", "chrome-devtools-protocol", "audit", "diff", "browser", "read-only", "sha256", "merkle", "hmac", "redaction", "table-validation", "browser-audit"]
+keywords = ["cdp", "chrome-devtools-protocol", "browser-audit", "browser-automation", "browser-agent", "runtime-inspection", "security-audit", "merkle-tree", "hmac-sha256", "multi-tab", "offline-first", "python"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Operating System :: OS Independent",
@@ -28,6 +28,7 @@ packaging = ["pyinstaller>=6.0", "build>=1.2", "twine>=5.0"]
 
 [project.urls]
 Homepage = "https://github.com/minhchi002/AuditBrowser-CDP"
+Documentation = "https://github.com/minhchi002/AuditBrowser-CDP/blob/main/docs/ARCHITECTURE.md"
 Repository = "https://github.com/minhchi002/AuditBrowser-CDP"
 Issues = "https://github.com/minhchi002/AuditBrowser-CDP/issues"
 Changelog = "https://github.com/minhchi002/AuditBrowser-CDP/blob/main/CHANGELOG.md"
